@@ -1,0 +1,41 @@
+name: Build APK v2
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare Android project
+        run: |
+          for f in part1.sh part2.sh part3.sh part4.sh; do
+            sed -i 's/\r$//; s/^[[:space:]]*EOF.*/EOF/' "$f"
+            printf '\n' >> "$f"
+            bash "$f"
+          done
+          sed -i '/<\/ScrollView>/q' app/src/main/res/layout/activity_main.xml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Ensure Android SDK 35
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlossomNav-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
